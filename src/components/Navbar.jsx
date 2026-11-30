@@ -9,7 +9,9 @@ export default function Navbar() {
   const [active, setActive] = useState('home')
 
   useEffect(() => {
-    const onScroll = () => {
+    let ticking = false
+    const update = () => {
+      ticking = false
       setScrolled(window.scrollY > 30)
       const y = window.scrollY + window.innerHeight * 0.35
       for (const id of [...links].reverse()) {
@@ -20,7 +22,14 @@ export default function Navbar() {
         }
       }
     }
-    onScroll()
+    // Throttle to one check per animation frame
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])

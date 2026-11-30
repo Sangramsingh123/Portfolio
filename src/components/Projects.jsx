@@ -1,24 +1,37 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { projects } from '../data/portfolio.js'
 import SectionTitle from './SectionTitle.jsx'
 import Reveal from './Reveal.jsx'
 import SmartImage from './SmartImage.jsx'
 import Icon from './Icon.jsx'
+import useInView from '../hooks/useInView.js'
 
 function Gallery({ project, onOpen }) {
   const [i, setI] = useState(0)
   const n = project.images.length
 
-  // Auto-advance every 4s; pauses while hovered
+  // Auto-advance every 4s; pauses while hovered or scrolled off-screen
   const [paused, setPaused] = useState(false)
+  const [ref, visible] = useInView({ threshold: 0.3, once: false })
+  const touchX = useRef(0)
   useEffect(() => {
-    if (paused || n < 2) return
+    if (paused || !visible || n < 2) return
     const t = setInterval(() => setI((x) => (x + 1) % n), 4000)
     return () => clearInterval(t)
-  }, [paused, n])
+  }, [paused, visible, n])
 
   return (
-    <div className="gallery" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      ref={ref}
+      className="gallery"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
+      onTouchEnd={(e) => {
+        const dx = e.changedTouches[0].clientX - touchX.current
+        if (Math.abs(dx) > 40 && n > 1) setI((x) => (x + (dx < 0 ? 1 : -1) + n) % n)
+      }}
+    >
       <div className="browser-bar">
         <span className="dot red" /><span className="dot yellow" /><span className="dot green" />
         <span className="url">{project.title.toLowerCase().replace(/\s+/g, '-')}.app</span>

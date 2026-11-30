@@ -1,16 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
+// Updates the bar directly (no React re-render per scroll) and at most once per frame.
 export default function ScrollProgress() {
-  const [progress, setProgress] = useState(0)
+  const bar = useRef(null)
   useEffect(() => {
-    const onScroll = () => {
+    let ticking = false
+    const update = () => {
       const h = document.documentElement
       const max = h.scrollHeight - h.clientHeight
-      setProgress(max > 0 ? (h.scrollTop / max) * 100 : 0)
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? h.scrollTop / max : 0})`
+      ticking = false
     }
-    onScroll()
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  return <div className="scroll-progress" style={{ width: `${progress}%` }} />
+  return <div className="scroll-progress" ref={bar} />
 }
